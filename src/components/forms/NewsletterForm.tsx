@@ -21,7 +21,7 @@ export function NewsletterForm({ source = 'footer' }: { source?: string }) {
       return
     }
     setState({ kind: 'sending' })
-    const res = await postJson('/api/newsletter', { email, source, hp: form.get('website_url') ?? '', elapsedMs: Date.now() - startedAt })
+    const res = await postJson('/api/newsletter', { email, source, website_url: String(form.get('website_url') ?? ''), elapsedMs: Date.now() - startedAt })
     if (res.ok) setState({ kind: 'done', message: 'Almost there. Check your inbox to confirm your subscription.' })
     else setState({ kind: 'error', message: res.error })
   }
