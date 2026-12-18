@@ -43,7 +43,6 @@ export async function generateMetadata({ params }: PageProps<'/insights/[slug]'>
       modifiedTime: a.updatedAt ?? a.publishedAt,
       section: a.categoryName,
       tags: a.tags,
-      ...(a.coverImage ? { images: [{ url: a.coverImage, alt: a.coverAlt ?? '' }] } : {}),
     },
   }
 }
