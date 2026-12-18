@@ -19,7 +19,7 @@ export default async function SubscribersPage() {
     <div className="space-y-8">
       <AdminHeader
         title="Newsletter subscribers"
-        description={`${total('confirmed')} confirmed · ${total('pending')} awaiting confirmation · ${total('unsubscribed')} unsubscribed. Only confirmed addresses (double opt-in) may be emailed.`}
+        description={`${total('confirmed')} confirmed · ${total('pending')} awaiting confirmation · ${total('unsubscribed')} unsubscribed. Only confirmed addresses (double opt-in) may be emailed; the export includes each person's unsubscribe link, which every issue must carry.`}
         actions={
           <a href="/admin/subscribers/export" className="inline-flex h-10 items-center rounded-full border border-line-strong px-5 text-sm hover:bg-white/5">
             Export confirmed (CSV)

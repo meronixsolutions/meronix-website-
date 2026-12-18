@@ -3,6 +3,7 @@ import { toCsv } from '@/lib/csv'
 import { audit, getSessionUser } from '@/server/auth/session'
 import { getDb } from '@/server/db/client'
 import { newsletterSubscribers as subs } from '@/server/db/schema'
+import { unsubscribeUrl } from '@/server/services/newsletter'
 
 /** Confirmed subscribers only: pending and unsubscribed addresses must never be exported for sending. */
 export async function GET() {
@@ -14,8 +15,8 @@ export async function GET() {
   await audit(user.id, 'export', 'subscriber', null, { rows: rows.length })
   return new Response(
     toCsv(
-      ['email', 'confirmed_utc', 'source'],
-      rows.map((s) => [s.email, s.confirmedAt?.toISOString(), s.source]),
+      ['email', 'confirmed_utc', 'source', 'unsubscribe_url'],
+      rows.map((s) => [s.email, s.confirmedAt?.toISOString(), s.source, unsubscribeUrl(s.id)]),
     ),
     {
       headers: {

@@ -40,6 +40,8 @@ export function ArticleBody({ markdown }: { markdown: string }) {
               </a>
             )
           },
+          // Article images can come from any media path with unknown dimensions, so a plain lazy <img> is used.
+          // eslint-disable-next-line @next/next/no-img-element
           img: ({ src, alt }) => (typeof src === 'string' ? <img src={src} alt={alt ?? ''} loading="lazy" decoding="async" /> : null),
           table: ({ children }) => (
             <div className="overflow-x-auto">

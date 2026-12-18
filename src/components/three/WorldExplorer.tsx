@@ -42,7 +42,9 @@ export function WorldExplorer({ stages }: { stages: FrameworkStage[] }) {
   const stageRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    setCapability(detectCapability())
+    // Detect after the first paint, so the server-rendered poster shows instantly.
+    const frame = requestAnimationFrame(() => setCapability(detectCapability()))
+    return () => cancelAnimationFrame(frame)
   }, [])
 
   useEffect(() => {

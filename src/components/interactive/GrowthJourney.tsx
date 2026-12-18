@@ -27,12 +27,13 @@ export function GrowthJourney({ stages, scenarios }: { stages: FrameworkStage[];
   const last = stages.length - 1
 
   useEffect(() => {
-    if (!playing) return
-    if (step >= last) {
-      setPlaying(false)
-      return
-    }
-    const t = window.setTimeout(() => setStep((s) => Math.min(last, s + 1)), STEP_MS)
+    if (!playing || step >= last) return
+    const t = window.setTimeout(() => {
+      const next = Math.min(last, step + 1)
+      setStep(next)
+      // Stop on the summit so the play button turns back into "play".
+      if (next >= last) setPlaying(false)
+    }, STEP_MS)
     return () => window.clearTimeout(t)
   }, [playing, step, last])
 
@@ -158,15 +159,16 @@ export function GrowthJourney({ stages, scenarios }: { stages: FrameworkStage[];
                     aria-hidden
                     className={cn(
                       'relative z-10 mt-1 flex h-9 w-9 shrink-0 items-center justify-center border font-mono text-[0.65rem] transition-all duration-500',
-                      current ? 'rotate-45 border-accent bg-accent text-void' : reached ? 'border-accent bg-canvas text-accent-text' : 'border-line-strong bg-canvas text-fg-subtle',
+                      current ? 'rotate-45 border-accent bg-accent text-accent-fg' : reached ? 'border-accent bg-canvas text-accent-text' : 'border-line-strong bg-canvas text-fg-subtle',
                     )}
                   >
                     <span className={cn(current && '-rotate-45')}>{s.number}</span>
                   </span>
                   <span
                     className={cn(
-                      'flex-1 border-b pb-4 transition-opacity duration-500',
-                      current ? 'border-accent/60 opacity-100' : reached ? 'border-line opacity-80' : 'border-line opacity-40 group-hover:opacity-70',
+                      'flex-1 border-b pb-4 transition-colors duration-500',
+                      // Floors not yet reached are quieter through colour, not opacity, so text keeps AA contrast.
+                      current ? 'border-accent/60 text-fg' : reached ? 'border-line text-fg' : 'border-line text-fg-muted group-hover:text-fg',
                     )}
                   >
                     <span className="flex items-baseline justify-between gap-4">

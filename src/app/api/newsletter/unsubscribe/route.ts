@@ -2,8 +2,8 @@ import { absoluteUrl } from '@/lib/site'
 import { unsubscribe } from '@/server/services/newsletter'
 
 async function handle(req: Request) {
-  const token = new URL(req.url).searchParams.get('token') ?? ''
-  const ok = await unsubscribe(token.slice(0, 100)).catch(() => false)
+  const sp = new URL(req.url).searchParams
+  const ok = await unsubscribe((sp.get('id') ?? '').slice(0, 36), (sp.get('sig') ?? '').slice(0, 100)).catch(() => false)
   return ok
 }
 

@@ -1,4 +1,5 @@
 'use client'
+/* eslint-disable react-hooks/immutability -- three.js uniforms and buffers are mutable GPU state, updated every frame inside useFrame (the standard react-three-fiber pattern). They never feed React rendering. */
 
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, type RefObject } from 'react'

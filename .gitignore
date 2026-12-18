@@ -12,3 +12,5 @@ next-env.d.ts
 storage/uploads/*
 !storage/uploads/.gitkeep
 .DS_Store
+test-results/
+playwright-report/

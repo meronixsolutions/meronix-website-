@@ -10,8 +10,9 @@ export default function RootNotFound() {
     <>
       <header className="absolute inset-x-0 top-0 z-10">
         <div className="container-page flex h-[var(--header-h)] items-center">
-          <Link href="/" aria-label="Meronix Solutions home">
+          <Link href="/">
             <Wordmark />
+            <span className="sr-only">, home</span>
           </Link>
         </div>
       </header>

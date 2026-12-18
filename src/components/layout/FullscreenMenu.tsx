@@ -52,8 +52,9 @@ export function FullscreenMenu({ open, onClose, data }: { open: boolean; onClose
 
           <div className="container-page relative flex min-h-full flex-col">
             <div className="flex h-[var(--header-h)] items-center justify-between">
-              <Link href="/" onClick={onClose} aria-label="Meronix Solutions, home">
+              <Link href="/" onClick={onClose}>
                 <Wordmark />
+                <span className="sr-only">, home</span>
               </Link>
               <button
                 type="button"

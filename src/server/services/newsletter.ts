@@ -1,6 +1,7 @@
 import 'server-only'
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { and, eq } from 'drizzle-orm'
+import { authSecret } from '@/lib/env'
 import { absoluteUrl } from '@/lib/site'
 import { getDb } from '@/server/db/client'
 import { newsletterSubscribers } from '@/server/db/schema'
@@ -37,20 +38,35 @@ export async function confirmSubscription(token: string): Promise<boolean> {
   if (!db || !token) return false
   const rows = await db
     .update(newsletterSubscribers)
-    .set({ status: 'confirmed', confirmedAt: new Date(), tokenHash: hashToken(randomBytes(24).toString('base64url')) })
+    .set({ status: 'confirmed', confirmedAt: new Date(), tokenHash: null })
     .where(and(eq(newsletterSubscribers.tokenHash, hashToken(token)), eq(newsletterSubscribers.status, 'pending')))
     .returning({ id: newsletterSubscribers.id })
   return rows.length > 0
 }
 
-/** Unsubscribe uses the current token, which rotates on confirmation; links in sent issues carry it. */
-export async function unsubscribe(token: string): Promise<boolean> {
+/**
+ * Unsubscribe links are signed per subscriber (HMAC of the id with AUTH_SECRET),
+ * so they never expire, need no stored token and cannot be forged for someone else.
+ * The admin export includes each confirmed subscriber's link for the sending tool.
+ */
+export function unsubscribeSignature(subscriberId: string): string {
+  return createHmac('sha256', authSecret()).update(`unsubscribe:${subscriberId}`).digest('base64url')
+}
+
+export function unsubscribeUrl(subscriberId: string): string {
+  return absoluteUrl(`/api/newsletter/unsubscribe?id=${subscriberId}&sig=${unsubscribeSignature(subscriberId)}`)
+}
+
+export async function unsubscribe(subscriberId: string, signature: string): Promise<boolean> {
   const db = getDb()
-  if (!db || !token) return false
+  if (!db || !/^[0-9a-f-]{36}$/i.test(subscriberId) || !signature) return false
+  const expected = Buffer.from(unsubscribeSignature(subscriberId))
+  const given = Buffer.from(signature)
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return false
   const rows = await db
     .update(newsletterSubscribers)
-    .set({ status: 'unsubscribed', unsubscribedAt: new Date() })
-    .where(eq(newsletterSubscribers.tokenHash, hashToken(token)))
+    .set({ status: 'unsubscribed', unsubscribedAt: new Date(), tokenHash: null })
+    .where(eq(newsletterSubscribers.id, subscriberId))
     .returning({ id: newsletterSubscribers.id })
   return rows.length > 0
 }

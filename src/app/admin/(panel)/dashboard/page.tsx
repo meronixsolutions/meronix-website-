@@ -11,13 +11,18 @@ import { inquiryTypeLabel } from '@/server/admin/labels'
 
 export const metadata = { title: 'Dashboard' }
 
+/** Server components render once per request, so reading the clock here is safe. */
+function daysAgo(days: number) {
+  return new Date(Date.now() - days * 24 * 3600 * 1000)
+}
+
 export default async function Dashboard(props: PageProps<'/admin/dashboard'>) {
   const user = await requireAdmin()
   const { denied } = await props.searchParams
   const db = getDb()
   if (!db) return <NoDatabase />
 
-  const since = new Date(Date.now() - 30 * 24 * 3600 * 1000)
+  const since = daysAgo(30)
   const [openRows, recentRows, subRows, publishedRows, workRows, recent, topPages, settings] = await Promise.all([
     db.select({ n: count() }).from(inquiries).where(eq(inquiries.status, 'new')),
     db

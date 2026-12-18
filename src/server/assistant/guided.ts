@@ -37,7 +37,7 @@ const topics: Topic[] = [
   },
   {
     id: 'location',
-    patterns: /\b(where|located|location|office|based|country|countries|india|pune|uk|us|usa|europe|time ?zone)\b/i,
+    patterns: /\b(where|located|location|office|based|country|countries|india|pune|uk|usa|united states|europe|time ?zone)\b/i,
     reply: () => ({
       text: `${company.name} is headquartered in Pune, Maharashtra, India, and works with small and medium-sized businesses in India, the United States, the United Kingdom and Europe. Calls are arranged across time zones.`,
       links: [{ label: 'Contact', href: '/contact' }],
@@ -88,10 +88,16 @@ export function guidedReply(question: string, services: GuidedService[]): Guided
   const q = question.toLowerCase()
   // A service match is the most specific answer.
   const svc = services
-    .map((s) => ({ s, hits: [s.name.toLowerCase(), ...s.keywords.map((k) => k.toLowerCase())].filter((k) => k.length > 2 && q.includes(k)).length }))
+    .map((s) => {
+      const phrases = [s.name.toLowerCase(), ...s.keywords.map((k) => k.toLowerCase())].filter((k) => k.length > 2 && q.includes(k)).length
+      // Also match when every word of the service name appears, in any order ("lead generation for B2B").
+      const words = s.name.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && w !== 'and')
+      const allWords = words.length > 0 && words.every((w) => new RegExp(`\\b${w}`).test(q)) ? 1 : 0
+      return { s, hits: phrases * 2 + allWords }
+    })
     .sort((a, b) => b.hits - a.hits)[0]
   const topic = topics.find((t) => t.patterns.test(q))
-  if (svc && svc.hits > 0 && (!topic || topic.id === 'start' || topic.id === 'difference')) {
+  if (svc && svc.hits > 0 && (!topic || ['start', 'difference', 'industries'].includes(topic.id))) {
     return { text: `${svc.s.name}: ${svc.s.summary}`, links: [{ label: `About ${svc.s.name.toLowerCase()}`, href: `/services/${svc.s.slug}` }, { label: 'Discuss it with us', href: `/contact?service=${svc.s.slug}` }] }
   }
   if (topic) return topic.reply(services)

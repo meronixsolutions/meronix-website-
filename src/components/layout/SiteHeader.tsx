@@ -50,11 +50,13 @@ export function SiteHeader({ nav, services, menu }: { nav: HeaderNavItem[]; serv
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  // Close overlays on route change.
-  useEffect(() => {
+  // Close overlays on route change (state adjusted during render, as React recommends, instead of in an effect).
+  const [lastPath, setLastPath] = useState(pathname)
+  if (lastPath !== pathname) {
+    setLastPath(pathname)
     setServicesOpen(false)
     setMenuOpen(false)
-  }, [pathname])
+  }
 
   useEffect(() => {
     if (!servicesOpen) return
@@ -95,8 +97,9 @@ export function SiteHeader({ nav, services, menu }: { nav: HeaderNavItem[]; serv
         )}
       >
         <div className="container-page flex h-[var(--header-h)] items-center justify-between gap-6">
-          <Link href="/" className="-m-2 rounded-sm p-2" aria-label="Meronix Solutions, home">
+          <Link href="/" className="-m-2 rounded-sm p-2">
             <Wordmark />
+            <span className="sr-only">, home</span>
           </Link>
 
           <nav aria-label="Primary" className="hidden lg:block">
