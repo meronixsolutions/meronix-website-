@@ -25,6 +25,12 @@ import {
  * the columns needed for querying. See docs/ARCHITECTURE.md#data-model.
  */
 
+const bytea = customType<{ data: Buffer }>({
+  dataType() {
+    return 'bytea'
+  },
+})
+
 const tsvector = customType<{ data: string }>({
   dataType() {
     return 'tsvector'
@@ -245,6 +251,18 @@ export const media = pgTable(
   },
   (t) => [uniqueIndex('media_key_idx').on(t.storageKey), index('media_created_idx').on(t.createdAt)],
 )
+
+/**
+ * Upload bytes live in Postgres so media works on any host, including
+ * serverless platforms without a persistent disk. Uploads are capped at
+ * 5 MB (see src/server/media.ts); put a CDN in front for heavy traffic.
+ */
+export const mediaBlobs = pgTable('media_blobs', {
+  mediaId: uuid('media_id')
+    .primaryKey()
+    .references(() => media.id, { onDelete: 'cascade' }),
+  data: bytea('data').notNull(),
+})
 
 export const articles = pgTable(
   'articles',

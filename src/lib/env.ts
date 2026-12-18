@@ -18,7 +18,6 @@ const schema = z.object({
   AI_PROVIDER: z.enum(['anthropic', 'none']).optional(),
   AI_MODEL: z.string().optional(),
   ANTHROPIC_API_KEY: z.string().optional(),
-  MEDIA_STORAGE_DIR: z.string().optional(),
   TRUST_PROXY_HEADERS: z.enum(['true', 'false']).optional(),
 })
 

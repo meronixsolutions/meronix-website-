@@ -1,5 +1,5 @@
 import 'server-only'
-import { and, asc, desc, eq, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, lte, sql } from 'drizzle-orm'
 import { cache } from 'react'
 import { caseStudies as staticCaseStudies } from '@content/case-studies'
 import { authors as staticAuthors, categories as staticCategories } from '@content/editorial'
@@ -123,7 +123,10 @@ function decorateStatic(article: Article, categories: Category[], authors: Autho
   }
 }
 
-async function articlesFromDb(db: NonNullable<ReturnType<typeof getDb>>, where = eq(t.articles.status, 'published')): Promise<ArticleView[]> {
+/** Published and not scheduled for the future. */
+const livePublished = () => and(eq(t.articles.status, 'published'), lte(t.articles.publishedAt, sql`now()`))
+
+async function articlesFromDb(db: NonNullable<ReturnType<typeof getDb>>, where = livePublished()): Promise<ArticleView[]> {
   const rows = await db
     .select({
       a: t.articles,
@@ -169,7 +172,7 @@ async function staticArticleViews(): Promise<ArticleView[]> {
 export const getArticles = cache(async (): Promise<ArticleView[]> =>
   withFallback(
     'articles',
-    (db) => articlesFromDb(db, and(eq(t.articles.status, 'published'), sql`${t.articles.publishedAt} <= now()`)!),
+    (db) => articlesFromDb(db),
     staticArticleViews,
   ),
 )
