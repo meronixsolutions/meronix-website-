@@ -26,6 +26,7 @@
     "check": "pnpm typecheck && pnpm lint && pnpm test"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
     "@hookform/resolvers": "7.0.22",
     "@react-three/fiber": "9.8.2",
     "drizzle-orm": "0.45.4",

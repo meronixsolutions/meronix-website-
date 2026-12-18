@@ -15,11 +15,9 @@ const schema = z.object({
   INQUIRY_NOTIFICATION_EMAIL: z.string().optional(),
   SEND_CONFIRMATION_EMAILS: z.enum(['true', 'false']).optional(),
   TURNSTILE_SECRET_KEY: z.string().optional(),
-  AI_PROVIDER: z.enum(['anthropic', 'openai-compatible', 'none']).optional(),
+  AI_PROVIDER: z.enum(['anthropic', 'none']).optional(),
   AI_MODEL: z.string().optional(),
   ANTHROPIC_API_KEY: z.string().optional(),
-  OPENAI_COMPATIBLE_BASE_URL: z.string().optional(),
-  OPENAI_COMPATIBLE_API_KEY: z.string().optional(),
   MEDIA_STORAGE_DIR: z.string().optional(),
   TRUST_PROXY_HEADERS: z.enum(['true', 'false']).optional(),
 })
