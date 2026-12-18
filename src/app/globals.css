@@ -307,14 +307,13 @@
   margin-bottom: -0.08em;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .js .line-mask > span {
+  .js [data-reveal] .line-mask > span {
     display: block;
     transform: translate3d(0, 105%, 0);
     transition: transform 1.25s var(--ease-out-expo);
     transition-delay: calc(var(--line-delay, 0) * 1ms);
   }
-  .js [data-revealed] .line-mask > span,
-  .js .line-mask[data-revealed] > span {
+  .js [data-reveal][data-revealed] .line-mask > span {
     transform: translate3d(0, 0, 0);
   }
 }
@@ -602,4 +601,57 @@ textarea.field-input {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ---------- Hero entrance: CSS-only so the headline paints immediately ---------- */
+@keyframes hero-rise {
+  from {
+    transform: translate3d(0, 108%, 0);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes hero-fade {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-line > span {
+    display: block;
+    animation: hero-rise 1.5s var(--ease-out-expo) both;
+    animation-delay: calc(var(--d, 0) * 1ms);
+  }
+  .hero-fade {
+    animation: hero-fade 1.2s var(--ease-out-expo) both;
+    animation-delay: calc(var(--d, 0) * 1ms);
+  }
+}
+
+@keyframes scroll-cue {
+  0% {
+    transform: scaleY(0);
+    transform-origin: top;
+  }
+  45% {
+    transform: scaleY(1);
+    transform-origin: top;
+  }
+  55% {
+    transform: scaleY(1);
+    transform-origin: bottom;
+  }
+  100% {
+    transform: scaleY(0);
+    transform-origin: bottom;
+  }
+}
+.scroll-cue {
+  animation: scroll-cue 2.4s var(--ease-in-out-quint) infinite;
 }
