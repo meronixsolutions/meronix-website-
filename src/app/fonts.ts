@@ -18,9 +18,10 @@ export const archivo = Archivo({
 export const newsreader = Newsreader({
   subsets: ['latin'],
   style: ['normal', 'italic'],
-  axes: ['opsz'],
   variable: '--font-newsreader',
   display: 'swap',
+  // Only the display face is preloaded; the serif and mono load in parallel without competing with first paint.
+  preload: false,
 })
 
 export const plexMono = IBM_Plex_Mono({
@@ -28,4 +29,5 @@ export const plexMono = IBM_Plex_Mono({
   weight: ['400', '500'],
   variable: '--font-plex-mono',
   display: 'swap',
+  preload: false,
 })

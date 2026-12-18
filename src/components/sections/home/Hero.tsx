@@ -23,7 +23,7 @@ export function Hero() {
         </h1>
 
         <div className="mt-7 max-w-xl md:mt-12">
-          <p className="hero-fade text-lead text-fg-muted" style={{ ['--d' as string]: 900 }}>
+          <p className="hero-drift text-lead text-fg-muted">
             We diagnose what’s really holding your business back, build the strategy, then{' '}
             <span className="text-fg">do the work ourselves</span> and stay accountable for the results. A growth
             partner for ambitious SMEs in India, the US, the UK and Europe.
