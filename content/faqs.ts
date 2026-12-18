@@ -30,3 +30,27 @@ export const generalFaqs: Faq[] = [
     a: 'No. Business results depend on many factors, including markets, products and competition. We commit to rigorous thinking, transparent measurement, honest reporting and continuous improvement.',
   },
 ]
+
+/** Questions about the Meronix Growth Framework, shown on /approach. */
+export const approachFaqs: Faq[] = [
+  {
+    q: 'Do we have to go through all six stages?',
+    a: 'Not always in full. Every engagement starts with enough discovery and diagnosis to be confident we are solving the right problem. How long each stage takes depends on the business, what is already known and the scope we agree.',
+  },
+  {
+    q: 'Is the framework a fixed, linear process?',
+    a: 'No. It describes the order in which questions need answering. In practice, optimisation feeds back into strategy, and new information found during execution can send us back to diagnosis.',
+  },
+  {
+    q: 'What do you need from us during an engagement?',
+    a: 'Access to the people who know the business, honest context about what has been tried before, data where it exists, and timely decisions. Each stage has a clear role for your team as well as ours.',
+  },
+  {
+    q: 'Can you start with execution if we already have a strategy?',
+    a: 'Yes, if the strategy holds up. We will review it first, because executing a plan we have not understood would not serve you, and then we can move into execution and optimisation.',
+  },
+  {
+    q: 'How do you measure progress?',
+    a: 'We agree measures during the strategy stage that connect to your business objectives, such as qualified enquiries, cost per acquisition or pipeline value, and report against them honestly. We do not guarantee specific outcomes, because results depend on factors no partner fully controls.',
+  },
+]
