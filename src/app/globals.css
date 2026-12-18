@@ -655,3 +655,22 @@ textarea.field-input {
 .scroll-cue {
   animation: scroll-cue 2.4s var(--ease-in-out-quint) infinite;
 }
+
+/* ---------- Self-drawing SVG lines (diagrams) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .js [data-reveal] .draw-line {
+    stroke-dasharray: 1200;
+    stroke-dashoffset: 1200;
+    transition: stroke-dashoffset 2.4s var(--ease-out-expo) 0.2s;
+  }
+  .js [data-reveal][data-revealed] .draw-line {
+    stroke-dashoffset: 0;
+  }
+  .js [data-reveal] .draw-fade {
+    opacity: 0;
+    transition: opacity 1s var(--ease-out-expo) 1s;
+  }
+  .js [data-reveal][data-revealed] .draw-fade {
+    opacity: 1;
+  }
+}
