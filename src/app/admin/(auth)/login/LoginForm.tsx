@@ -1,12 +1,23 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useTransition } from 'react'
 import { login, type LoginState } from './actions'
 
 export function LoginForm() {
-  const [state, action, pending] = useActionState<LoginState, FormData>(login, {})
+  const [state, action, actionPending] = useActionState<LoginState, FormData>(login, {})
+  const [transitionPending, startTransition] = useTransition()
+  const pending = actionPending || transitionPending
   return (
-    <form action={action} className="space-y-8">
+    <form
+      action={action}
+      className="space-y-8"
+      onSubmit={(e) => {
+        // Dispatch manually so a failed attempt keeps the email field filled.
+        e.preventDefault()
+        const data = new FormData(e.currentTarget)
+        startTransition(() => action(data))
+      }}
+    >
       <div>
         <label htmlFor="email" className="label text-fg-muted">
           Email

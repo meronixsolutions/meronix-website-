@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { AssistantLauncher } from '@/components/assistant/AssistantLauncher'
 import { AnalyticsBeacon } from '@/components/layout/AnalyticsBeacon'
 import { SiteFooter } from '@/components/layout/SiteFooter'
@@ -7,6 +8,15 @@ import { company } from '@content/company'
 import { RegionProvider } from '@/lib/region/RegionProvider'
 import { toolsNav } from '@/lib/site'
 import { getServices, getSiteSettings } from '@/server/repositories/content'
+
+/** Default title and description are editable in Admin → Settings. */
+export async function generateMetadata(): Promise<Metadata> {
+  const { seo } = await getSiteSettings()
+  return {
+    title: { absolute: seo.defaultTitle, template: '%s | Meronix Solutions' },
+    description: seo.defaultDescription,
+  }
+}
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const [services, settings] = await Promise.all([getServices(), getSiteSettings()])

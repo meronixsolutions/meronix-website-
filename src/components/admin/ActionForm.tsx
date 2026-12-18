@@ -1,21 +1,34 @@
 'use client'
 
-import { useActionState, type ReactNode } from 'react'
-import { useFormStatus } from 'react-dom'
+import { useActionState, useEffect, useRef, useTransition, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 export type ActionState = { ok?: string; error?: string; fieldErrors?: Record<string, string[]> }
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>
 
-/** A form bound to a server action, with an accessible status line for success and errors. */
-export function ActionForm({ action, children, className, submitLabel = 'Save', danger, confirm }: { action: Action; children?: ReactNode; className?: string; submitLabel?: string; danger?: boolean; confirm?: string }) {
-  const [state, formAction] = useActionState<ActionState, FormData>(action, {})
+/**
+ * A form bound to a server action, with an accessible status line for success and errors.
+ * Submission is dispatched manually so React does not reset the fields after the action:
+ * a validation error must never wipe what the editor typed. Without JavaScript the plain
+ * `action` attribute still works.
+ */
+export function ActionForm({ action, children, className, submitLabel = 'Save', danger, confirm, resetOnSuccess }: { action: Action; children?: ReactNode; className?: string; submitLabel?: string; danger?: boolean; confirm?: string; resetOnSuccess?: boolean }) {
+  const [state, formAction, actionPending] = useActionState<ActionState, FormData>(action, {})
+  const [transitionPending, startTransition] = useTransition()
+  const ref = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    if (resetOnSuccess && state.ok) ref.current?.reset()
+  }, [state, resetOnSuccess])
   return (
     <form
+      ref={ref}
       action={formAction}
       className={className}
       onSubmit={(e) => {
-        if (confirm && !window.confirm(confirm)) e.preventDefault()
+        e.preventDefault()
+        if (confirm && !window.confirm(confirm)) return
+        const data = new FormData(e.currentTarget)
+        startTransition(() => formAction(data))
       }}
     >
       {children}
@@ -29,7 +42,7 @@ export function ActionForm({ action, children, className, submitLabel = 'Save', 
         </ul>
       )}
       <div className="mt-6 flex flex-wrap items-center gap-4">
-        <Submit label={submitLabel} danger={danger} />
+        <Submit label={submitLabel} danger={danger} pending={actionPending || transitionPending} />
         <p role="status" aria-live="polite" className={cn('text-sm', state.error ? 'text-[#ff8d7f]' : 'text-fg-muted')}>
           {state.error ?? state.ok ?? ''}
         </p>
@@ -38,8 +51,7 @@ export function ActionForm({ action, children, className, submitLabel = 'Save', 
   )
 }
 
-function Submit({ label, danger }: { label: string; danger?: boolean }) {
-  const { pending } = useFormStatus()
+function Submit({ label, danger, pending }: { label: string; danger?: boolean; pending: boolean }) {
   return (
     <button
       type="submit"

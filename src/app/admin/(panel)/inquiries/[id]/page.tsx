@@ -121,7 +121,7 @@ export default async function InquiryPage(props: PageProps<'/admin/inquiries/[id
           )}
           <Card title="Notes">
             {editor && (
-              <ActionForm action={addNote.bind(null, inquiry.id)} submitLabel="Add note" className="mb-6">
+              <ActionForm action={addNote.bind(null, inquiry.id)} submitLabel="Add note" className="mb-6" resetOnSuccess>
                 <TextAreaField label="New note" name="body" rows={3} maxLength={4000} required />
               </ActionForm>
             )}

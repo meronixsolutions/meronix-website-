@@ -46,6 +46,8 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     optimizePackageImports: ['motion'],
+    // Admin media uploads are capped at 5 MB in src/server/media.ts; this leaves room for the form envelope.
+    serverActions: { bodySizeLimit: '6mb' },
   },
   async headers() {
     return [

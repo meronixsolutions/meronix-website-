@@ -4,8 +4,9 @@ import { parseFrontMatter } from './frontmatter'
 import { articleSchema, type Article } from './schemas'
 
 /** Reads and validates the Markdown articles in /content/articles. Pure Node; used by the site and the seed script. */
-export function readArticlesFromDisk(dir = join(process.cwd(), 'content', 'articles')): Article[] {
-  const ARTICLES_DIR = dir
+export function readArticlesFromDisk(): Article[] {
+  // Statically scoped so the bundler only traces /content/articles.
+  const ARTICLES_DIR = join(process.cwd(), 'content', 'articles')
   let files: string[] = []
   try {
     files = readdirSync(ARTICLES_DIR).filter((f) => f.endsWith('.md'))

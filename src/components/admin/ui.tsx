@@ -27,37 +27,45 @@ export function Card({ title, children, className }: { title?: ReactNode; childr
   )
 }
 
-export function Field({ label, name, hint, className, ...props }: { label: string; name: string; hint?: string } & ComponentProps<'input'>) {
+export function Field({ label, name, hint, className, id = name, ...props }: { label: string; name: string; hint?: string } & ComponentProps<'input'>) {
   return (
     <div className={className}>
-      <label htmlFor={name} className="label text-[0.65rem] text-fg-muted">
+      <label htmlFor={id} className="label text-[0.65rem] text-fg-muted">
         {label}
       </label>
-      <input id={name} name={name} className="field-input text-base" {...props} />
-      {hint && <p className="mt-1 text-xs text-fg-subtle">{hint}</p>}
+      <input id={id} name={name} className="field-input text-base" aria-describedby={hint ? `${id}-hint` : undefined} {...props} />
+      {hint && (
+        <p id={`${id}-hint`} className="mt-1 text-xs text-fg-subtle">
+          {hint}
+        </p>
+      )}
     </div>
   )
 }
 
-export function TextAreaField({ label, name, hint, className, ...props }: { label: string; name: string; hint?: string } & ComponentProps<'textarea'>) {
+export function TextAreaField({ label, name, hint, className, id = name, ...props }: { label: string; name: string; hint?: string } & ComponentProps<'textarea'>) {
   return (
     <div className={className}>
-      <label htmlFor={name} className="label text-[0.65rem] text-fg-muted">
+      <label htmlFor={id} className="label text-[0.65rem] text-fg-muted">
         {label}
       </label>
-      <textarea id={name} name={name} className="field-input text-base" {...props} />
-      {hint && <p className="mt-1 text-xs text-fg-subtle">{hint}</p>}
+      <textarea id={id} name={name} className="field-input text-base" aria-describedby={hint ? `${id}-hint` : undefined} {...props} />
+      {hint && (
+        <p id={`${id}-hint`} className="mt-1 text-xs text-fg-subtle">
+          {hint}
+        </p>
+      )}
     </div>
   )
 }
 
-export function SelectFieldA({ label, name, children, className, ...props }: { label: string; name: string } & ComponentProps<'select'>) {
+export function SelectFieldA({ label, name, children, className, id = name, ...props }: { label: string; name: string } & ComponentProps<'select'>) {
   return (
     <div className={className}>
-      <label htmlFor={name} className="label text-[0.65rem] text-fg-muted">
+      <label htmlFor={id} className="label text-[0.65rem] text-fg-muted">
         {label}
       </label>
-      <select id={name} name={name} className="field-input text-base" {...props}>
+      <select id={id} name={name} className="field-input text-base" {...props}>
         {children}
       </select>
     </div>

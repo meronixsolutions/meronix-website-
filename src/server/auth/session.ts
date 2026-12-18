@@ -83,3 +83,9 @@ export async function audit(actorId: string | null, action: string, entity: stri
     console.error('[audit] failed', (err as Error).message)
   }
 }
+
+/** The stored id (token hash) of this request's session, used to keep it when signing out other devices. */
+export async function currentSessionId(): Promise<string | null> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value
+  return token ? hashToken(token) : null
+}

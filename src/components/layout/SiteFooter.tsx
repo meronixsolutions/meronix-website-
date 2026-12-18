@@ -87,7 +87,7 @@ export function SiteFooter({ services, settings }: { services: Service[]; settin
               <address className="mt-5 space-y-2 text-[0.95rem] text-fg-muted not-italic">
                 <p>
                   {company.headquarters.city}, {company.headquarters.region}, {company.headquarters.country}
-                  <span className="block text-xs text-fg-subtle">Headquarters</span>
+                  <span className="block text-xs text-fg-subtle">{settings.officeNote || 'Headquarters'}</span>
                 </p>
                 <p>
                   {settings.contactEmail ? (
