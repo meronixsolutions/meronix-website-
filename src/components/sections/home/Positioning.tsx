@@ -27,6 +27,7 @@ export function Positioning() {
             <li
               key={c.k}
               data-reveal
+              data-tilt="3"
               style={{ ['--reveal-delay' as string]: i * 120 }}
               className={`relative flex min-h-[19rem] flex-col justify-between bg-canvas p-8 md:p-10 ${c.muted ? '' : 'bg-[radial-gradient(120%_90%_at_100%_100%,rgba(255,91,31,0.16),transparent_60%)]'}`}
             >

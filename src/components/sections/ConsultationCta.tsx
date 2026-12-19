@@ -35,6 +35,7 @@ export function ConsultationCta({ heading, intro, serviceSlug }: { heading?: str
             <Link
               key={p.href}
               href={p.href}
+              data-tilt="5"
               className={`group relative flex min-h-48 flex-col justify-between p-7 transition-colors md:p-9 ${i === 2 ? 'bg-accent text-accent-fg hover:bg-fg hover:text-canvas' : 'bg-void hover:bg-night'}`}
             >
               <span className="flex items-start justify-between gap-4">

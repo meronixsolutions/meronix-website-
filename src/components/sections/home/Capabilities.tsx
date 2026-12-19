@@ -1,4 +1,4 @@
-import { ServiceIndex } from '@/components/services/ServiceIndex'
+import { ServiceGallery } from '@/components/services/ServiceGallery'
 import { ButtonLink } from '@/components/ui/Button'
 import { Eyebrow, Section } from '@/components/ui/Section'
 import { SplitHeadline } from '@/components/motion/SplitHeadline'
@@ -21,18 +21,19 @@ export function Capabilities({ services }: { services: Service[] }) {
             Strategy, brand and execution in one place, combined differently for every business. No fixed packages.
           </p>
         </div>
-        <div className="mt-16">
-          <ServiceIndex
-            items={services.map((s) => ({
-              slug: s.slug,
-              index: s.index,
-              name: s.name,
-              tagline: s.tagline,
-              summary: s.summary,
-              capabilities: s.capabilities.map((c) => c.title),
-            }))}
-          />
-        </div>
+      </div>
+      <div className="mt-16">
+        <ServiceGallery
+          items={services.map((s) => ({
+            slug: s.slug,
+            index: s.index,
+            name: s.name,
+            tagline: s.tagline,
+            capabilities: s.capabilities.map((c) => c.title),
+          }))}
+        />
+      </div>
+      <div className="container-page">
         <div className="mt-12 flex flex-wrap gap-3">
           <ButtonLink href="/services" variant="secondary">
             Explore all services

@@ -358,6 +358,20 @@
 .marquee:focus-within .marquee-track {
   animation-play-state: paused;
 }
+.marquee-word {
+  color: transparent;
+  -webkit-text-stroke: 1px rgb(243 238 230 / 0.35);
+  font-variation-settings: 'wdth' 115;
+  transition:
+    color 0.5s var(--ease-out-expo),
+    -webkit-text-stroke-color 0.5s var(--ease-out-expo),
+    font-variation-settings 0.9s var(--ease-out-expo);
+}
+.marquee-word:hover {
+  color: var(--ember);
+  -webkit-text-stroke-color: var(--ember);
+  font-variation-settings: 'wdth' 125;
+}
 @media (prefers-reduced-motion: reduce) {
   .marquee-track {
     animation: none;
@@ -1332,6 +1346,18 @@ html[data-intro='out'] .mx-intro {
     transform: translate(-50%, 30vh) scale(0.6);
     opacity: 0;
   }
+}
+
+/* ---------- Footer wordmark: letters swell and fill with ember near the pointer ---------- */
+.mx-wordmark {
+  white-space: nowrap;
+  contain: layout paint;
+}
+.mx-wordmark [data-letter] {
+  display: inline-block;
+  color: rgb(255 91 31 / calc(var(--k, 0) * 0.9));
+  -webkit-text-stroke: 1px rgb(243 238 230 / calc(0.16 + var(--k, 0) * 0.5));
+  font-variation-settings: 'wdth' 125;
 }
 
 /* ---------- Page transitions: the next page opens like a lens from where you clicked ---------- */

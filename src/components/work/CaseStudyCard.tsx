@@ -13,7 +13,7 @@ export function DemoBadge({ className = '' }: { className?: string }) {
 export function CaseStudyCard({ study, index }: { study: CaseStudy; index: number }) {
   const accent = study.accent ?? '#ff5b1f'
   return (
-    <article className="group relative flex flex-col overflow-hidden border border-line bg-canvas-raised">
+    <article data-tilt="4" className="group relative flex flex-col overflow-hidden border border-line bg-canvas-raised">
       <div aria-hidden className="relative aspect-[16/11] overflow-hidden bg-void">
         <div
           className="absolute inset-0 transition-transform duration-[1.6s] ease-out-expo group-hover:scale-[1.05]"

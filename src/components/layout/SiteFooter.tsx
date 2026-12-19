@@ -6,6 +6,7 @@ import { ArrowUpRight } from '@/components/ui/Icons'
 import { Placeholder } from '@/components/ui/Placeholder'
 import type { Service, SiteSettings } from '@/lib/content/schemas'
 import { legalNav, toolsNav } from '@/lib/site'
+import { FooterWordmark } from './FooterWordmark'
 import { PuneClock } from './LocalTime'
 import { RegionSelect } from './RegionSelect'
 
@@ -132,9 +133,7 @@ export function SiteFooter({ services, settings }: { services: Service[]; settin
               Pune <PuneClock />
             </span>
           </div>
-          <p className="pointer-events-none mt-4 text-center font-display text-[20.5vw] leading-[0.78] font-semibold tracking-[-0.04em] text-transparent [-webkit-text-stroke:1px_rgba(243,238,230,0.16)] [font-variation-settings:'wdth'_125] 3xl:text-[17rem]">
-            MERONIX
-          </p>
+          <FooterWordmark />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-void to-transparent" />
         </div>
 
