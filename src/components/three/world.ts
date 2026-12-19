@@ -18,8 +18,8 @@ export type TierSettings = {
 }
 
 export const tiers: Record<QualityTier, TierSettings> = {
-  high: { tier: 'high', dpr: [1, 1.75], floors: 26, steps: 72, motes: 900, octaves: 5, reflections: true },
-  medium: { tier: 'medium', dpr: [1, 1.35], floors: 22, steps: 54, motes: 480, octaves: 4, reflections: true },
+  high: { tier: 'high', dpr: [1, 2], floors: 26, steps: 72, motes: 900, octaves: 5, reflections: true },
+  medium: { tier: 'medium', dpr: [1, 1.5], floors: 22, steps: 54, motes: 480, octaves: 4, reflections: true },
   low: { tier: 'low', dpr: [0.75, 1], floors: 16, steps: 34, motes: 160, octaves: 3, reflections: false },
 }
 

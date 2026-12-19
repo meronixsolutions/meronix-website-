@@ -181,6 +181,8 @@ export const seaFragment = /* glsl */ `
 ${skyUniformsChunk}
 uniform vec3 uDeep;
 uniform float uOpacity;
+uniform vec4 uShock;
+uniform vec3 uEdgeColor;
 ${noiseChunk}
 ${skyFunctionChunk}
 varying vec3 vWorld;
@@ -203,6 +205,17 @@ void main() {
   float dist = length(toFrag);
   vec3 V = toFrag / dist;
   vec3 N = seaNormal(vWorld.xz, dist);
+  // Click shockwave: a ring racing out across the water from the tower.
+  float age = uTime - uShock.w;
+  float ring = 0.0;
+  if (age > 0.0 && age < 5.0) {
+    vec2 rel = vWorld.xz - uShock.xz;
+    float rd = length(rel);
+    float x = rd - age * 11.0;
+    ring = exp(-x * x * 0.18) * exp(-age * 0.75) * (1.0 - smoothstep(60.0, 140.0, rd));
+    vec2 dir = rel / max(rd, 0.001);
+    N = normalize(N + vec3(dir.x, 0.0, dir.y) * ring * 0.55 * sin(x * 1.6));
+  }
   vec3 R = reflect(V, N);
   R.y = abs(R.y);
   vec3 refl = skyColor(normalize(R), false);
@@ -218,6 +231,7 @@ void main() {
   vec3 horizonDir = normalize(vec3(V.x, 0.0001, V.z));
   vec3 horizonCol = skyColor(horizonDir, false);
   float hz = smoothstep(30.0, 260.0, dist);
+  col += uEdgeColor * ring * 0.9;
   col = mix(col, horizonCol, hz);
 
   gl_FragColor = vec4(col, mix(uOpacity, 1.0, hz));
@@ -239,15 +253,35 @@ export const slabVertex = /* glsl */ `
 attribute vec3 aSize;
 attribute float aReveal;
 attribute float aFloor;
+uniform float uTime;
+uniform vec4 uShock;
+uniform float uMirror;
 varying vec3 vNormalW;
 varying vec3 vWorld;
 varying vec3 vLocal;
 varying vec3 vSize;
 varying float vReveal;
 varying float vFloor;
+varying float vShock;
 void main() {
   mat4 m = modelMatrix * instanceMatrix;
   vec4 w = m * vec4(position, 1.0);
+  // Click shockwave: every block is knocked outward and up as the wave front passes it.
+  vec3 center = (m * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+  vec3 origin = uShock.xyz;
+  if (uMirror > 0.5) origin.y = -origin.y;
+  float age = uTime - uShock.w;
+  float shock = 0.0;
+  if (age > 0.0 && age < 4.0) {
+    float d = distance(center, origin);
+    float x = d - age * 10.0;
+    shock = exp(-x * x * 0.32) * exp(-age * 1.05);
+    vec2 radial = center.xz - origin.xz;
+    radial /= max(length(radial), 0.001);
+    float up = uMirror > 0.5 ? -1.0 : 1.0;
+    w.xyz += vec3(radial.x, 0.0, radial.y) * shock * 0.55 + vec3(0.0, shock * 0.32 * up, 0.0);
+  }
+  vShock = shock;
   vWorld = w.xyz;
   vNormalW = normalize(mat3(m) * normal);
   vLocal = position;
@@ -282,6 +316,7 @@ varying vec3 vLocal;
 varying vec3 vSize;
 varying float vReveal;
 varying float vFloor;
+varying float vShock;
 
 void main() {
   // Distance to nearest box edge, in world units (unit box geometry * aSize).
@@ -315,7 +350,8 @@ void main() {
   vec3 col = albedo * (ambient + uSunColor * ndl * 1.35) + uGlow * rim * 0.9 + uGlow * top * 0.06;
   col = mix(col, col * 0.6 + uEdgeColor * 0.28, inBand * 0.6);
 
-  vec3 lineCol = uEdgeColor * (1.4 + inBand * 1.6) * (uEdge + inBand * 0.8 + uBlueprint * 0.8);
+  vec3 lineCol = uEdgeColor * (1.4 + inBand * 1.6) * (uEdge + inBand * 0.8 + uBlueprint * 0.8 + vShock * 3.2);
+  col += uEdgeColor * vShock * 0.45;
   vec3 finalCol = solidMask > 0.5 ? col : vec3(0.0);
   finalCol += lineCol * edge * lineMask;
   finalCol += uEdgeColor * edgeGlow * lineMask * (0.25 + uBlueprint * 0.6 + inBand * 0.8) * (solidMask > 0.5 ? 0.35 : 1.0);
@@ -369,3 +405,148 @@ void main() {
   #include <colorspace_fragment>
 }
 `
+
+/**
+ * The summit orb: molten liquid glass.
+ * - The surface wobbles with layered noise, bulges toward the pointer
+ *   (uPull) and rings like a struck bell after a click (uWobble).
+ * - It reflects and refracts the analytic sky (the same function the sea
+ *   uses), with a slightly different index per colour channel for
+ *   dispersion, so no extra render passes are needed.
+ * - An ember core glows inside (HDR, so it blooms) with a slow inner swirl,
+ *   and thin-film iridescence plays across the rim.
+ */
+export const orbVertex = /* glsl */ `
+#define OCTAVES 2
+uniform float uTime;
+uniform vec4 uPull;
+uniform vec4 uWobble;
+${noiseChunk}
+varying vec3 vNormalW;
+varying vec3 vWorld;
+varying vec3 vObj;
+
+float disp(vec3 n) {
+  float t = uTime;
+  float d = (vnoise3(n * 1.6 + vec3(0.0, t * 0.32, t * 0.21)) - 0.5) * 0.26
+          + (vnoise3(n * 3.4 - vec3(t * 0.41, 0.0, t * 0.27)) - 0.5) * 0.1;
+  float pull = pow(max(dot(n, uPull.xyz), 0.0), 5.0) * uPull.w * 0.5;
+  float wob = sin(dot(n, uWobble.xyz) * 5.5 - t * 17.0) * uWobble.w * 0.11;
+  return d + pull + wob;
+}
+
+void main() {
+  vec3 n = normalize(position);
+  vec3 p = n * (1.0 + disp(n));
+  vec3 helper = abs(n.y) < 0.98 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+  vec3 t1 = normalize(cross(n, helper));
+  vec3 t2 = cross(n, t1);
+  float e = 0.015;
+  vec3 n1 = normalize(n + t1 * e);
+  vec3 n2 = normalize(n + t2 * e);
+  vec3 p1 = n1 * (1.0 + disp(n1));
+  vec3 p2 = n2 * (1.0 + disp(n2));
+  vec3 nrm = normalize(cross(p1 - p, p2 - p));
+  if (dot(nrm, n) < 0.0) nrm = -nrm;
+  vObj = p;
+  vec4 w = modelMatrix * vec4(p, 1.0);
+  vWorld = w.xyz;
+  vNormalW = normalize(mat3(modelMatrix) * nrm);
+  gl_Position = projectionMatrix * viewMatrix * w;
+}
+`
+
+export const orbFragment = /* glsl */ `
+#define OCTAVES 3
+${skyUniformsChunk}
+uniform vec3 uCore;
+uniform float uCorePulse;
+uniform vec3 uCenter;
+uniform float uRadius;
+uniform vec4 uWobble;
+${noiseChunk}
+${skyFunctionChunk}
+varying vec3 vNormalW;
+varying vec3 vWorld;
+varying vec3 vObj;
+
+vec3 throughGlass(vec3 V, vec3 N, float eta) {
+  vec3 t = refract(V, N, 1.0 / eta);
+  // Leave through the far side: bend again around the exit normal.
+  vec3 exitP = vWorld + t * uRadius * 1.7;
+  vec3 exitN = normalize(exitP - uCenter);
+  vec3 o = refract(t, -exitN, eta);
+  if (dot(o, o) < 0.001) o = reflect(t, -exitN);
+  return normalize(o);
+}
+
+void main() {
+  vec3 V = normalize(vWorld - cameraPosition);
+  vec3 N = normalize(vNormalW);
+  float cosT = clamp(dot(-V, N), 0.0, 1.0);
+  float F = 0.035 + 0.965 * pow(1.0 - cosT, 5.0);
+
+  vec3 R = reflect(V, N);
+  vec3 refl = skyColor(R, true);
+  vec3 refr = vec3(
+    skyColor(throughGlass(V, N, 1.46), true).r,
+    skyColor(throughGlass(V, N, 1.5), true).g,
+    skyColor(throughGlass(V, N, 1.55), true).b
+  );
+
+  // Ember core: brightest where the ray inside passes closest to the centre.
+  vec3 tIn = refract(V, N, 1.0 / 1.5);
+  vec3 toC = uCenter - vWorld;
+  float along = max(dot(toC, tIn), 0.0);
+  float dist = length(toC - tIn * along) / uRadius;
+  float core = exp(-dist * dist * 6.5) * (0.78 + 0.22 * uCorePulse);
+  float swirl = vnoise3(vObj * 2.3 + vec3(0.0, uTime * 0.55, uTime * 0.2));
+  vec3 coreCol = uCore * (core * 3.4 + pow(swirl, 4.0) * 1.6 * (1.0 - min(dist, 1.0)));
+  coreCol *= 1.0 + uWobble.w * 1.5;
+
+  vec3 film = 0.5 + 0.5 * cos(6.28318 * (vec3(0.0, 0.33, 0.67) + (1.0 - cosT) * 1.7 + uTime * 0.025));
+  vec3 col = refr * vec3(1.0, 0.93, 0.9) * (1.0 - F) + coreCol + refl * F + film * F * 0.6;
+  col += uSunColor * pow(max(dot(R, uSunDir), 0.0), 240.0) * 7.0;
+  col += uGlow * pow(1.0 - cosT, 3.0) * 0.4;
+
+  gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`
+
+/** Final grade after tone mapping: radial chromatic aberration, vignette, animated film grain. */
+export const finishShader = {
+  uniforms: {
+    tDiffuse: { value: null },
+    uTime: { value: 0 },
+    uResolution: { value: [1, 1] as [number, number] },
+    uAberration: { value: 0.0028 },
+    uGrain: { value: 0.05 },
+    uVignette: { value: 0.42 },
+  },
+  vertexShader: /* glsl */ `
+varying vec2 vUv;
+void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+`,
+  fragmentShader: /* glsl */ `
+uniform sampler2D tDiffuse;
+uniform float uTime;
+uniform vec2 uResolution;
+uniform float uAberration;
+uniform float uGrain;
+uniform float uVignette;
+varying vec2 vUv;
+float hash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+void main() {
+  vec2 c = vUv - 0.5;
+  float r2 = dot(c, c);
+  vec2 off = c * r2 * uAberration * 4.0;
+  vec3 col = vec3(texture2D(tDiffuse, vUv + off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - off).b);
+  col *= mix(1.0, smoothstep(0.95, 0.18, sqrt(r2) * 1.25), uVignette);
+  float g = hash(vUv * uResolution + fract(uTime * 7.13) * 311.0) - 0.5;
+  col += g * uGrain * (1.0 - dot(col, vec3(0.299, 0.587, 0.114)) * 0.6);
+  gl_FragColor = vec4(col, 1.0);
+}
+`,
+}

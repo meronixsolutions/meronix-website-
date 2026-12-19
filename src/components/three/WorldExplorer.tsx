@@ -7,7 +7,7 @@ import type { FrameworkStage } from '@content/framework'
 import { usePrefersReducedMotion } from '@/hooks/useReducedMotion'
 import { cn } from '@/lib/utils'
 import type { TimeOfDay } from './GrowthWorld'
-import { detectCapability, type CapabilityResult } from './quality'
+import { getCapability, type CapabilityResult } from './quality'
 import { WorldPoster } from './WorldPoster'
 
 const GrowthWorld = dynamic(() => import('./GrowthWorld'), { ssr: false })
@@ -43,7 +43,7 @@ export function WorldExplorer({ stages }: { stages: FrameworkStage[] }) {
 
   useEffect(() => {
     // Detect after the first paint, so the server-rendered poster shows instantly.
-    const frame = requestAnimationFrame(() => setCapability(detectCapability()))
+    const frame = requestAnimationFrame(() => setCapability(getCapability()))
     return () => cancelAnimationFrame(frame)
   }, [])
 

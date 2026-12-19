@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import { AssistantLauncher } from '@/components/assistant/AssistantLauncher'
+import { FxRoot } from '@/components/fx/FxRoot'
+import { Intro } from '@/components/fx/Intro'
 import { AnalyticsBeacon } from '@/components/layout/AnalyticsBeacon'
 import { SiteFooter } from '@/components/layout/SiteFooter'
 import { SiteHeader } from '@/components/layout/SiteHeader'
@@ -24,6 +26,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
 
   return (
     <RegionProvider>
+      <Intro />
       <a href="#main" className="skip-link">
         Skip to content
       </a>
@@ -56,6 +59,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <RevealObserver />
       <AnalyticsBeacon />
       {settings.assistantEnabled && <AssistantLauncher />}
+      <FxRoot />
     </RegionProvider>
   )
 }

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Scramble } from '@/components/motion/Scramble'
 import { cn } from '@/lib/utils'
 
 export function Container({ className, children }: { className?: string; children: ReactNode }) {
@@ -41,7 +42,7 @@ export function Eyebrow({ index, children, className }: { index?: string; childr
     <p className={cn('label flex items-center gap-3 text-fg-subtle', className)}>
       {index && <span className="text-accent-text">{index}</span>}
       {index && <span aria-hidden className="h-px w-8 bg-line-strong" />}
-      <span>{children}</span>
+      {typeof children === 'string' ? <Scramble>{children}</Scramble> : <span>{children}</span>}
     </p>
   )
 }

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { kinetic, plainText } from '@/components/motion/kinetic'
 import { Breadcrumbs, type Crumb } from './Breadcrumbs'
 
 /**
@@ -33,9 +34,9 @@ export function PageHero({
         <div className="mt-10 grid gap-10 lg:grid-cols-12 lg:items-end">
           <div className={aside ? 'lg:col-span-8' : 'lg:col-span-11'}>
             <p className="label text-accent-text hero-fade">{eyebrow}</p>
-            <h1 className={`mt-6 font-display font-medium tracking-display text-fg ${size === 'xl' ? 'text-display-xl' : 'text-display-lg'}`}>
-              <span className="hero-line line-mask" style={{ ['--d' as string]: 80 }}>
-                <span>{title}</span>
+            <h1 aria-label={plainText(title)} data-kinetic data-skew className={`relative mt-6 font-display font-medium tracking-display text-fg ${size === 'xl' ? 'text-display-xl' : 'text-display-lg'}`}>
+              <span aria-hidden className="hero-line line-mask" style={{ ['--d' as string]: 80 }}>
+                <span className="hero-chars">{kinetic(title)}</span>
               </span>
             </h1>
             {lead && (

@@ -2,8 +2,9 @@
 
 import { AnimatePresence, motion } from 'motion/react'
 import Link from 'next/link'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { Wordmark } from '@/components/brand/Logo'
+import { SoundToggle } from '@/components/fx/SoundToggle'
 import { ArrowUpRight, Close } from '@/components/ui/Icons'
 import { useFocusTrap } from '@/hooks/useFocusTrap'
 import { usePrefersReducedMotion } from '@/hooks/useReducedMotion'
@@ -20,34 +21,64 @@ const ease = [0.16, 1, 0.3, 1] as const
 
 /**
  * Full-screen index menu (all breakpoints). A modal dialog with focus trap,
- * Escape to close and scroll lock. Big numbered links are the primary routes;
- * services, tools and contact sit alongside so any page is two moves away.
+ * Escape to close and scroll lock. It opens as a lens of smoked glass that
+ * grows out of the Menu button, so the page stays faintly visible behind it.
+ * Big numbered links are the primary routes; hovering one writes its name
+ * across the glass in outline. Services, tools and contact sit alongside so
+ * any page is two moves away.
  */
-export function FullscreenMenu({ open, onClose, data }: { open: boolean; onClose: () => void; data: MenuData }) {
+export function FullscreenMenu({
+  open,
+  onClose,
+  data,
+  origin,
+}: {
+  open: boolean
+  onClose: () => void
+  data: MenuData
+  origin?: { x: number; y: number } | null
+}) {
   const ref = useRef<HTMLDivElement>(null)
   const reduce = usePrefersReducedMotion()
+  const [hovered, setHovered] = useState<string | null>(null)
   useFocusTrap(ref, open, onClose)
 
   const links = [{ label: 'Home', href: '/' }, ...data.primary, { label: 'Contact', href: '/contact' }]
+  const at = origin ? `${Math.round(origin.x)}px ${Math.round(origin.y)}px` : '100% 0%'
 
   return (
-    <AnimatePresence>
+    <AnimatePresence onExitComplete={() => setHovered(null)}>
       {open && (
         <motion.div
           ref={ref}
           role="dialog"
           aria-modal="true"
           aria-label="Site menu"
-          className="theme-night fixed inset-0 z-[70] overflow-y-auto bg-void"
-          initial={reduce ? { opacity: 0 } : { clipPath: 'inset(0 0 100% 0)' }}
-          animate={reduce ? { opacity: 1 } : { clipPath: 'inset(0 0 0% 0)' }}
-          exit={reduce ? { opacity: 0 } : { clipPath: 'inset(100% 0 0% 0)' }}
-          transition={{ duration: reduce ? 0.15 : 0.85, ease }}
+          data-lenis-prevent
+          className="mx-menu theme-night fixed inset-0 z-[70] overflow-y-auto"
+          initial={reduce ? { opacity: 0 } : { clipPath: `circle(0% at ${at})` }}
+          animate={reduce ? { opacity: 1 } : { clipPath: `circle(150% at ${at})` }}
+          exit={reduce ? { opacity: 0 } : { clipPath: `circle(0% at ${at})` }}
+          transition={{ duration: reduce ? 0.15 : 0.9, ease: reduce ? 'linear' : [0.7, 0, 0.2, 1] }}
         >
-          {/* Atmospheric horizon: an ember sun setting behind the menu */}
-          <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 h-[60vh] overflow-hidden">
-            <div className="absolute bottom-[-38vh] left-1/2 h-[70vh] w-[70vh] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,120,60,0.55)_0%,rgba(255,91,31,0.18)_35%,transparent_68%)] blur-2xl" />
+          {/* Atmosphere: an ember sun setting behind the glass, and the hovered route written large in outline. */}
+          <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
+            <div className="mx-menu-sun absolute bottom-[-38vh] left-1/2 h-[70vh] w-[70vh] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(255,120,60,0.55)_0%,rgba(255,91,31,0.18)_35%,transparent_68%)] blur-2xl" />
             <div className="absolute inset-x-0 bottom-[12vh] h-px bg-gradient-to-r from-transparent via-apricot/50 to-transparent" />
+            <AnimatePresence>
+              {hovered && !reduce && (
+                <motion.p
+                  key={hovered}
+                  className="mx-menu-ghost absolute right-[-2vw] bottom-[6vh] font-display leading-none font-semibold whitespace-nowrap uppercase"
+                  initial={{ opacity: 0, x: 80, filter: 'blur(12px)' }}
+                  animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+                  exit={{ opacity: 0, x: -60, filter: 'blur(10px)' }}
+                  transition={{ duration: 0.7, ease }}
+                >
+                  {hovered}
+                </motion.p>
+              )}
+            </AnimatePresence>
           </div>
 
           <div className="container-page relative flex min-h-full flex-col">
@@ -56,37 +87,45 @@ export function FullscreenMenu({ open, onClose, data }: { open: boolean; onClose
                 <Wordmark />
                 <span className="sr-only">, home</span>
               </Link>
-              <button
-                type="button"
-                onClick={onClose}
-                data-autofocus
-                className="flex h-11 items-center gap-2 rounded-full border border-line-strong px-4 text-[0.92rem] text-fg transition-colors hover:border-fg"
-              >
-                <Close className="h-4 w-4" />
-                Close
-              </button>
+              <div className="flex items-center gap-2">
+                <SoundToggle />
+                <button
+                  type="button"
+                  onClick={onClose}
+                  data-autofocus
+                  data-magnetic="0.35"
+                  className="liquid-glass relative flex h-11 items-center gap-2 rounded-full px-4 text-[0.92rem] text-fg"
+                >
+                  <span data-magnetic-inner className="flex items-center gap-2">
+                    <Close className="h-4 w-4" />
+                    Close
+                  </span>
+                </button>
+              </div>
             </div>
 
             <div className="grid flex-1 grid-cols-1 gap-12 py-10 lg:grid-cols-12 lg:py-16">
               <nav aria-label="Menu" className="lg:col-span-7">
-                <ol className="flex flex-col">
+                <ol className="flex flex-col" onPointerLeave={() => setHovered(null)}>
                   {links.map((l, i) => (
                     <motion.li
                       key={l.href}
-                      initial={reduce ? false : { opacity: 0, y: 40 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.9, ease, delay: reduce ? 0 : 0.18 + i * 0.045 }}
-                      className="border-b border-line"
+                      initial={reduce ? false : { opacity: 0, y: 60, rotate: 2 }}
+                      animate={{ opacity: 1, y: 0, rotate: 0 }}
+                      transition={{ duration: 1, ease, delay: reduce ? 0 : 0.22 + i * 0.05 }}
+                      className="origin-left border-b border-line"
                     >
                       <Link
                         href={l.href}
                         onClick={onClose}
+                        onPointerEnter={() => setHovered(l.label)}
+                        onFocus={() => setHovered(l.label)}
                         className="group flex items-baseline gap-5 py-2.5 md:py-3"
                       >
                         <span className="w-8 font-mono text-xs text-fg-subtle transition-colors group-hover:text-accent-text">
                           {String(i).padStart(2, '0')}
                         </span>
-                        <span className="font-display text-[clamp(2.1rem,5.4vw,4.6rem)] leading-[0.95] font-medium tracking-display text-fg transition-[font-variation-settings,color] duration-700 ease-out-expo [font-variation-settings:'wdth'_88] group-hover:text-accent-text group-hover:[font-variation-settings:'wdth'_125] group-focus-visible:[font-variation-settings:'wdth'_125]">
+                        <span className="font-display text-[clamp(2.1rem,5.4vw,4.6rem)] leading-[0.95] font-medium tracking-display text-fg transition-[font-variation-settings,color,translate] duration-700 ease-out-expo [font-variation-settings:'wdth'_88] group-hover:translate-x-3 group-hover:text-accent-text group-hover:[font-variation-settings:'wdth'_125] group-focus-visible:[font-variation-settings:'wdth'_125]">
                           {l.label}
                         </span>
                       </Link>
@@ -97,9 +136,9 @@ export function FullscreenMenu({ open, onClose, data }: { open: boolean; onClose
 
               <motion.div
                 className="grid content-start gap-12 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1 lg:pl-10"
-                initial={reduce ? false : { opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.8, delay: reduce ? 0 : 0.45 }}
+                initial={reduce ? false : { opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.9, ease, delay: reduce ? 0 : 0.5 }}
               >
                 <div>
                   <p className="label text-fg-subtle">Services</p>
@@ -141,9 +180,10 @@ export function FullscreenMenu({ open, onClose, data }: { open: boolean; onClose
                   <Link
                     href="/contact"
                     onClick={onClose}
-                    className="mt-6 inline-flex h-12 items-center rounded-full bg-accent px-6 font-medium text-accent-fg transition-colors hover:bg-fg hover:text-canvas"
+                    data-magnetic="0.3"
+                    className="btn-ember mt-6 inline-flex h-12 items-center rounded-full px-6 font-medium text-accent-fg"
                   >
-                    Book a consultation
+                    <span data-magnetic-inner>Book a consultation</span>
                   </Link>
                 </div>
               </motion.div>

@@ -3,17 +3,19 @@ import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { ArrowRight } from './Icons'
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'inverse'
+type Variant = 'primary' | 'secondary' | 'ghost' | 'inverse' | 'glass'
 type Size = 'md' | 'lg'
 
 const base =
-  'group/btn relative inline-flex items-center justify-center gap-3 overflow-hidden font-medium whitespace-nowrap transition-[color,background-color,border-color,transform] duration-500 ease-out-expo disabled:pointer-events-none disabled:opacity-50 select-none'
+  'group/btn relative inline-flex items-center justify-center gap-3 overflow-hidden font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-500 ease-out-expo disabled:pointer-events-none disabled:opacity-50 select-none'
 
+/** `primary` is molten ember glass, `glass` is clear liquid glass; both carry a specular highlight that follows the pointer. */
 const variants: Record<Variant, string> = {
-  primary: 'bg-accent text-accent-fg hover:bg-fg hover:text-canvas',
+  primary: 'btn-ember text-accent-fg hover:text-accent-fg',
   secondary: 'border border-line-strong text-fg hover:border-fg',
   ghost: 'text-fg px-0! h-auto! underline-offset-[0.3em] hover:underline decoration-1',
   inverse: 'bg-fg text-canvas hover:bg-accent hover:text-accent-fg',
+  glass: 'liquid-glass text-fg',
 }
 
 const sizes: Record<Size, string> = {
@@ -24,7 +26,9 @@ const sizes: Record<Size, string> = {
 function Inner({ children, arrow }: { children: ReactNode; arrow: boolean }) {
   return (
     <>
-      <span className="relative">{children}</span>
+      <span className="relative" data-magnetic-inner>
+        {children}
+      </span>
       {arrow && (
         <span className="relative -mr-1 flex h-5 w-5 items-center justify-center overflow-hidden" aria-hidden>
           <ArrowRight className="absolute transition-transform duration-500 ease-out-expo group-hover/btn:translate-x-6" />

@@ -56,3 +56,11 @@ export function detectCapability(): CapabilityResult {
   if (coarse || memory <= 4 || cores <= 4 || /mali|adreno [1-5]|powervr|intel.*(hd|uhd)/i.test(renderer)) return { kind: 'webgl', settings: tiers.medium, reason: 'mid-range' }
   return { kind: 'webgl', settings: tiers.high, reason: 'capable' }
 }
+
+let cached: CapabilityResult | null = null
+
+/** detectCapability, run once per page load (it creates and drops a probe WebGL context). */
+export function getCapability(): CapabilityResult {
+  cached ??= detectCapability()
+  return cached
+}

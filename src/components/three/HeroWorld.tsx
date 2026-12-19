@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic'
 import { useEffect, useRef, useState } from 'react'
 import { usePrefersReducedMotion } from '@/hooks/useReducedMotion'
 import { cn } from '@/lib/utils'
-import { detectCapability, type CapabilityResult } from './quality'
+import { getCapability, type CapabilityResult } from './quality'
 import { WorldPoster } from './WorldPoster'
 
 const GrowthWorld = dynamic(() => import('./GrowthWorld'), { ssr: false })
@@ -27,10 +27,11 @@ export function HeroWorld({ sectionRef }: { sectionRef: React.RefObject<HTMLElem
   const [failed, setFailed] = useState(false)
   const scroll = useRef(0)
   const pointer = useRef({ x: 0, y: 0 })
+  const shock = useRef({ x: 0, y: 0, id: 0 })
 
   // Defer capability detection (and therefore the three.js download) until idle.
   useEffect(() => {
-    const run = () => setCapability(detectCapability())
+    const run = () => setCapability(getCapability())
     const w = window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void }
     if (w.requestIdleCallback) {
       const id = w.requestIdleCallback(run, { timeout: 1800 })
@@ -55,14 +56,22 @@ export function HeroWorld({ sectionRef }: { sectionRef: React.RefObject<HTMLElem
       if (e.pointerType !== 'mouse') return
       pointer.current = { x: (e.clientX / window.innerWidth) * 2 - 1, y: (e.clientY / window.innerHeight) * 2 - 1 }
     }
+    // Every click in the hero sends a shockwave through the world.
+    const onDown = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect()
+      if (e.clientY > r.bottom || e.clientY < r.top) return
+      shock.current = { x: (e.clientX / window.innerWidth) * 2 - 1, y: ((e.clientY - r.top) / r.height) * 2 - 1, id: shock.current.id + 1 }
+    }
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('pointermove', onPointer, { passive: true })
+    window.addEventListener('pointerdown', onDown, { passive: true })
     return () => {
       io.disconnect()
       document.removeEventListener('visibilitychange', onVis)
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('pointermove', onPointer)
+      window.removeEventListener('pointerdown', onDown)
     }
   }, [sectionRef])
 
@@ -75,7 +84,7 @@ export function HeroWorld({ sectionRef }: { sectionRef: React.RefObject<HTMLElem
         <div className={cn('absolute inset-0 transition-opacity duration-[1800ms] ease-out-expo', ready ? 'opacity-100' : 'opacity-0')}>
           <GrowthWorld
             settings={capability.settings}
-            inputs={{ scroll, pointer }}
+            inputs={{ scroll, pointer, shock }}
             mode="hero"
             reducedMotion={reduce}
             active={visible && pageVisible}

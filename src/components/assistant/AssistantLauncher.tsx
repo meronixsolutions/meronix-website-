@@ -145,9 +145,10 @@ export function AssistantLauncher() {
         onClick={() => (open ? close() : setOpen(true))}
         aria-expanded={open}
         aria-controls={`${id}-panel`}
+        data-magnetic="0.25"
         className={cn(
-          'group fixed right-4 bottom-4 z-[70] flex h-14 items-center gap-3 rounded-full border border-line-strong bg-ink/90 pr-5 pl-4 text-sm text-bone shadow-[0_10px_40px_-10px_rgba(0,0,0,0.6)] backdrop-blur transition-colors hover:border-accent md:right-6 md:bottom-6',
-          open && 'border-accent',
+          'liquid-glass liquid-glass-deep group fixed right-4 bottom-4 z-[70] flex h-14 items-center gap-3 rounded-full pr-5 pl-4 text-sm text-bone md:right-6 md:bottom-6',
+          open && 'outline outline-1 outline-accent',
         )}
       >
         <span aria-hidden className="relative flex h-6 w-6 items-center justify-center">
@@ -168,7 +169,8 @@ export function AssistantLauncher() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.98 }}
             transition={{ duration: reduce ? 0.1 : 0.35, ease: [0.16, 1, 0.3, 1] }}
-            className="theme-night fixed right-4 bottom-22 z-[70] flex max-h-[min(40rem,calc(100dvh-7rem))] w-[calc(100vw-2rem)] max-w-md origin-bottom-right flex-col overflow-hidden border border-line-strong bg-ink text-fg shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] md:right-6 md:bottom-24"
+            data-lenis-prevent
+            className="theme-night liquid-glass liquid-glass-deep fixed right-4 bottom-22 z-[70] flex max-h-[min(40rem,calc(100dvh-7rem))] w-[calc(100vw-2rem)] max-w-md origin-bottom-right flex-col overflow-hidden rounded-[1.75rem] text-fg md:right-6 md:bottom-24"
           >
             <header className="relative border-b border-line px-5 py-4">
               <div aria-hidden className="absolute -top-16 -right-10 h-40 w-40 rounded-full bg-[radial-gradient(closest-side,rgba(255,91,31,0.35),transparent)]" />

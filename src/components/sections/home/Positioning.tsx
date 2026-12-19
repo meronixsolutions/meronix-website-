@@ -9,7 +9,7 @@ export function Positioning() {
     { k: 'Meronix', v: 'does both.', note: 'We question the brief, build the strategy, carry it out and stay accountable for what it achieves.', muted: false },
   ]
   return (
-    <Section labelledBy="positioning-title" className="overflow-hidden">
+    <Section id="positioning" labelledBy="positioning-title" className="overflow-hidden outline-none">
       <div className="container-page">
         <Eyebrow index="01">Positioning</Eyebrow>
         <SplitHeadline

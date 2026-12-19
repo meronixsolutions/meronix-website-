@@ -2,11 +2,19 @@
 /* eslint-disable react-hooks/immutability -- three.js uniforms and buffers are mutable GPU state, updated every frame inside useFrame (the standard react-three-fiber pattern). They never feed React rendering. */
 
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useMemo, useRef, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import * as THREE from 'three'
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import {
+  finishShader,
   motesFragment,
   motesVertex,
+  orbFragment,
+  orbVertex,
   seaFragment,
   seaVertex,
   skyFragment,
@@ -37,6 +45,8 @@ export type WorldInputs = {
   pointer: RefObject<{ x: number; y: number }>
   /** Explorer orbit (explore mode only). */
   orbit?: RefObject<{ yaw: number; pitch: number; distance: number; interacting: boolean }>
+  /** Last click in normalised device coords; a new id sends a shockwave through the world. */
+  shock?: RefObject<{ x: number; y: number; id: number }>
 }
 
 export type GrowthWorldProps = {
@@ -84,6 +94,8 @@ function createUniforms(atmo: Atmosphere) {
     uBand: { value: new THREE.Vector2(-10, -10) },
     uBandMix: { value: 0 },
     uMirror: { value: 0 },
+    /** xyz: shockwave origin (world), w: start time (scene clock). */
+    uShock: { value: new THREE.Vector4(0, 0, 0, -100) },
   }
 }
 type Uniforms = ReturnType<typeof createUniforms>
@@ -283,8 +295,30 @@ function Structure({
 
 /* ------------------------------- Summit --------------------------------- */
 
-function Summit({ height, uniforms, reducedMotion }: { height: number; uniforms: Uniforms; reducedMotion: boolean }) {
-  const cube = useRef<THREE.Mesh>(null)
+const ORB_RADIUS = 1.15
+const ndc = new THREE.Vector2()
+const raycaster = new THREE.Raycaster()
+const orbCenter = new THREE.Vector3()
+const closest = new THREE.Vector3()
+const pullDir = new THREE.Vector3()
+const invQuat = new THREE.Quaternion()
+
+/** A drop of molten glass hovering over the summit, with a beam of light rising from it. */
+function Summit({
+  height,
+  uniforms,
+  reducedMotion,
+  pointer,
+  wobble,
+}: {
+  height: number
+  uniforms: Uniforms
+  reducedMotion: boolean
+  pointer: RefObject<{ x: number; y: number }>
+  wobble: THREE.Vector4
+}) {
+  const orb = useRef<THREE.Mesh>(null)
+  const orbY = height + 1.55
   const beamMaterial = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -305,34 +339,119 @@ function Summit({ height, uniforms, reducedMotion }: { height: number; uniforms:
       }),
     [uniforms],
   )
-  const cubeMaterial = useMemo(() => new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff7a3d').multiplyScalar(2.2), toneMapped: false }), [])
+  const { orbGeometry, orbMaterial } = useMemo(() => {
+    const orbGeometry = new THREE.IcosahedronGeometry(1, 24)
+    const orbMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: uniforms.uTime,
+        uSunDir: uniforms.uSunDir,
+        uMoonDir: uniforms.uMoonDir,
+        uZenith: uniforms.uZenith,
+        uMid: uniforms.uMid,
+        uHorizon: uniforms.uHorizon,
+        uGlow: uniforms.uGlow,
+        uSunColor: uniforms.uSunColor,
+        uCloudColor: uniforms.uCloudColor,
+        uMoonColor: uniforms.uMoonColor,
+        uStars: uniforms.uStars,
+        uSunSize: uniforms.uSunSize,
+        uPull: { value: new THREE.Vector4(0, 1, 0, 0) },
+        uWobble: { value: wobble },
+        uCore: { value: new THREE.Color('#ff5a1f') },
+        uCorePulse: { value: 0 },
+        uCenter: { value: new THREE.Vector3() },
+        uRadius: { value: ORB_RADIUS },
+      },
+      vertexShader: orbVertex,
+      fragmentShader: orbFragment,
+    })
+    return { orbGeometry, orbMaterial }
+  }, [uniforms, wobble])
   useEffect(
     () => () => {
       beamMaterial.dispose()
-      cubeMaterial.dispose()
+      orbGeometry.dispose()
+      orbMaterial.dispose()
     },
-    [beamMaterial, cubeMaterial],
+    [beamMaterial, orbGeometry, orbMaterial],
   )
-  useFrame((state) => {
-    if (!cube.current || reducedMotion) return
+  const pull = useRef(new THREE.Vector4(0, 1, 0, 0))
+  useFrame((state, delta) => {
+    const mesh = orb.current
+    if (!mesh) return
+    const dt = Math.min(delta, 1 / 20)
     const t = state.clock.elapsedTime
-    cube.current.rotation.set(t * 0.4, t * 0.6, 0)
-    cube.current.position.y = height + 1.1 + Math.sin(t * 0.8) * 0.12
+    if (!reducedMotion) {
+      mesh.position.y = orbY + Math.sin(t * 0.8) * 0.16
+      mesh.rotation.y = t * 0.14
+      mesh.rotation.x = Math.sin(t * 0.3) * 0.2
+    }
+    mesh.updateMatrixWorld()
+    mesh.getWorldPosition(orbCenter)
+    const u = orbMaterial.uniforms
+    u.uCenter!.value.copy(orbCenter)
+    u.uCorePulse!.value = 0.5 + 0.5 * Math.sin(t * 1.6)
+
+    // The glass reaches toward the pointer when the pointer's ray passes near it.
+    const p = pointer.current ?? { x: 0, y: 0 }
+    ndc.set(p.x, -p.y)
+    raycaster.setFromCamera(ndc, state.camera)
+    raycaster.ray.closestPointToPoint(orbCenter, closest)
+    const d = closest.distanceTo(orbCenter)
+    const reach = reducedMotion ? 0 : THREE.MathUtils.smoothstep(ORB_RADIUS * 6, ORB_RADIUS * 0.8, d)
+    if (d > 1e-4) pullDir.copy(closest).sub(orbCenter).normalize()
+    else pullDir.copy(state.camera.position).sub(orbCenter).normalize()
+    mesh.getWorldQuaternion(invQuat).invert()
+    pullDir.applyQuaternion(invQuat)
+    const k = 1 - Math.exp(-dt * 6)
+    pull.current.x += (pullDir.x - pull.current.x) * k
+    pull.current.y += (pullDir.y - pull.current.y) * k
+    pull.current.z += (pullDir.z - pull.current.z) * k
+    pull.current.w += (reach - pull.current.w) * k
+    const len = Math.hypot(pull.current.x, pull.current.y, pull.current.z) || 1
+    u.uPull!.value.set(pull.current.x / len, pull.current.y / len, pull.current.z / len, pull.current.w)
+
+    wobble.w *= Math.exp(-dt * 1.8)
   })
   return (
     <group>
-      <mesh ref={cube} position={[0, height + 1.1, 0]} material={cubeMaterial} rotation={[0.6, 0.8, 0]}>
-        <boxGeometry args={[0.42, 0.42, 0.42]} />
-      </mesh>
+      <mesh ref={orb} position={[0, orbY, 0]} scale={ORB_RADIUS} geometry={orbGeometry} material={orbMaterial} dispose={null} />
       {/* Two crossed planes make a volumetric-looking beam from the summit into the sky. */}
-      <mesh position={[0, height + 1.1 + 30, 0]} material={beamMaterial}>
+      <mesh position={[0, orbY + 30, 0]} material={beamMaterial}>
         <planeGeometry args={[0.7, 60]} />
       </mesh>
-      <mesh position={[0, height + 1.1 + 30, 0]} rotation={[0, Math.PI / 2, 0]} material={beamMaterial}>
+      <mesh position={[0, orbY + 30, 0]} rotation={[0, Math.PI / 2, 0]} material={beamMaterial}>
         <planeGeometry args={[0.7, 60]} />
       </mesh>
     </group>
   )
+}
+
+/* ------------------------------ Shockwave ------------------------------- */
+
+const shockRay = new THREE.Raycaster()
+
+/** Turns a click into a shockwave that starts on the tower at the height the visitor clicked. */
+function ShockController({ inputs, uniforms, towerX, height, wobble }: { inputs: WorldInputs; uniforms: Uniforms; towerX: number; height: number; wobble: THREE.Vector4 }) {
+  const lastId = useRef(0)
+  useFrame((state) => {
+    const s = inputs.shock?.current
+    if (!s || s.id === lastId.current) return
+    lastId.current = s.id
+    ndc.set(s.x, -s.y)
+    shockRay.setFromCamera(ndc, state.camera)
+    const { origin: o, direction: d } = shockRay.ray
+    // Closest point between the click ray and the tower's vertical axis (x = towerX, z = 0).
+    const wx = o.x - towerX
+    const wz = o.z
+    const b = d.y
+    const dw = d.x * wx + d.y * o.y + d.z * wz
+    const denom = 1 - b * b
+    const y = denom > 1e-4 ? (o.y - b * dw) / denom : o.y
+    uniforms.uShock.value.set(towerX, THREE.MathUtils.clamp(y, 0.6, height + 1.5), 0, state.clock.elapsedTime)
+    wobble.set(d.x, d.y, d.z, 1)
+  })
+  return null
 }
 
 /* -------------------------------- Motes --------------------------------- */
@@ -415,7 +534,7 @@ function CameraRig({
       const ptr = inputs.pointer.current ?? { x: 0, y: 0 }
       const L = heroLayout(aspect)
       const sway = reducedMotion ? 0 : Math.sin(t * 0.12) * 0.5
-      desiredPos.set(ptr.x * 0.9 + sway, L.camY + p * 9 - ptr.y * 0.4, L.dist - p * 8)
+      desiredPos.set(ptr.x * 1.6 + sway, L.camY + p * 9 - ptr.y * 0.75, L.dist - p * 8)
       const lookY = L.lookY + p * 7
       if (!smooth.current.init) {
         camera.position.copy(desiredPos)
@@ -492,36 +611,92 @@ function AtmosphereController({
   return null
 }
 
-/* ------------------------- Adaptive performance ------------------------- */
+/* ---------------------- Post-processing and quality --------------------- */
 
-function AdaptivePerformance({ min, max, onDrop }: { min: number; max: number; onDrop?: () => void }) {
+/**
+ * Bloom (so the sun, the orb's core and the blueprint lines glow), then
+ * tone mapping, then a film grade (chromatic aberration, vignette, grain).
+ * Takes over rendering while enabled; renders the plain scene otherwise.
+ */
+function PostFX({ tier, enabled }: { tier: TierSettings['tier']; enabled: RefObject<boolean> }) {
+  const gl = useThree((s) => s.gl)
+  const scene = useThree((s) => s.scene)
+  const camera = useThree((s) => s.camera)
+  const size = useThree((s) => s.size)
+  const dpr = useThree((s) => s.viewport.dpr)
+  const chain = useMemo(() => {
+    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: tier === 'high' ? 4 : 2 })
+    const composer = new EffectComposer(gl, target)
+    composer.addPass(new RenderPass(scene, camera))
+    const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), tier === 'high' ? 0.95 : 0.8, 0.62, 0.78)
+    composer.addPass(bloom)
+    composer.addPass(new OutputPass())
+    const finish = new ShaderPass(finishShader)
+    composer.addPass(finish)
+    return { composer, bloom, finish }
+  }, [gl, scene, camera, tier])
+  useEffect(() => {
+    chain.composer.setPixelRatio(dpr)
+    chain.composer.setSize(size.width, size.height)
+    chain.finish.uniforms.uResolution!.value = [size.width * dpr, size.height * dpr]
+  }, [chain, size, dpr])
+  useEffect(() => () => chain.composer.dispose(), [chain])
+  useFrame((state, delta) => {
+    if (enabled.current) {
+      chain.finish.uniforms.uTime!.value = state.clock.elapsedTime
+      chain.composer.render(delta)
+    } else {
+      gl.render(scene, camera)
+    }
+  }, 1)
+  return null
+}
+
+/**
+ * Keeps the frame rate up by stepping quality down before ever giving up:
+ * lower resolution first, then switch off post-processing, then go lower
+ * still. Only if that is still too slow does the hero fall back to the
+ * static poster. Steps back up when there is headroom.
+ */
+function AdaptivePerformance({ min, max, post, onDrop }: { min: number; max: number; post: RefObject<boolean>; onDrop?: () => void }) {
   const setDpr = useThree((s) => s.setDpr)
   const current = useRef(Math.min(max, typeof window !== 'undefined' ? window.devicePixelRatio : 1))
   const samples = useRef<number[]>([])
   const strikes = useRef(0)
   const lastChange = useRef(0)
+  const floor = Math.min(min, 0.6)
+  // A ?gl= override pins the tier for testing and screenshots.
+  const [pinned] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('gl'))
 
   useFrame((state, delta) => {
+    if (pinned) return
     samples.current.push(delta)
     if (samples.current.length < 60) return
     const avg = samples.current.reduce((a, b) => a + b, 0) / samples.current.length
     samples.current = []
     const now = state.clock.elapsedTime
     if (now - lastChange.current < 2) return
-    if (avg > 1 / 36) {
+    if (avg > 1 / 38) {
       strikes.current++
+      lastChange.current = now
       if (current.current > min) {
         current.current = Math.max(min, current.current - 0.25)
         setDpr(current.current)
-        lastChange.current = now
-      } else if (strikes.current > 4) {
+      } else if (post.current) {
+        post.current = false
+      } else if (current.current > floor) {
+        current.current = floor
+        setDpr(current.current)
+      } else if (avg > 1 / 24 && strikes.current > 6) {
         onDrop?.()
       }
-    } else if (avg < 1 / 57 && current.current < max) {
-      current.current = Math.min(max, current.current + 0.125)
-      setDpr(current.current)
-      lastChange.current = now
-      strikes.current = 0
+    } else if (avg < 1 / 57) {
+      if (current.current < max) {
+        current.current = Math.min(max, current.current + 0.125)
+        setDpr(current.current)
+        lastChange.current = now
+      }
+      strikes.current = Math.max(0, strikes.current - 1)
     }
   })
   return null
@@ -534,6 +709,8 @@ function Scene(props: GrowthWorldProps & { towerX: number; sunX: number }) {
   const uniforms = useMemo(() => createUniforms(atmospheres[timeOfDay]), []) // eslint-disable-line react-hooks/exhaustive-deps
   const blocks = useMemo(() => buildWorld(settings), [settings])
   const height = towerHeight(settings.floors)
+  const wobble = useMemo(() => new THREE.Vector4(1, 0, 0, 0), [])
+  const post = useRef(settings.tier !== 'low')
 
   return (
     <>
@@ -541,12 +718,14 @@ function Scene(props: GrowthWorldProps & { towerX: number; sunX: number }) {
       <Sea uniforms={uniforms} octaves={settings.octaves} />
       <group position={[towerX, 0, 0]}>
         <Structure uniforms={uniforms} blocks={blocks} reflections={settings.reflections} reducedMotion={reducedMotion} mode={mode} />
-        <Summit height={height} uniforms={uniforms} reducedMotion={reducedMotion} />
+        <Summit height={height} uniforms={uniforms} reducedMotion={reducedMotion} pointer={inputs.pointer} wobble={wobble} />
         {settings.motes > 0 && !reducedMotion && <Motes count={settings.motes} height={height + 6} color="#ffb48a" />}
       </group>
       <CameraRig mode={mode} inputs={inputs} floors={settings.floors} stage={stage} reducedMotion={reducedMotion} />
       <AtmosphereController sunX={sunX} uniforms={uniforms} timeOfDay={timeOfDay} blueprint={blueprint} stage={stage} floors={settings.floors} mode={mode} reducedMotion={reducedMotion} />
-      <AdaptivePerformance min={settings.dpr[0]} max={settings.dpr[1]} onDrop={props.onPerformanceDrop} />
+      {!reducedMotion && <ShockController inputs={inputs} uniforms={uniforms} towerX={towerX} height={height} wobble={wobble} />}
+      <PostFX tier={settings.tier} enabled={post} />
+      <AdaptivePerformance min={settings.dpr[0]} max={settings.dpr[1]} post={post} onDrop={props.onPerformanceDrop} />
     </>
   )
 }
@@ -568,7 +747,7 @@ export default function GrowthWorld(props: GrowthWorldProps) {
       dpr={settings.dpr}
       frameloop={active ? (reducedMotion ? 'demand' : 'always') : 'never'}
       camera={{ fov: 36, near: 0.1, far: 1200, position: [0, 3, 20] }}
-      gl={{ antialias: settings.tier !== 'low', powerPreference: 'high-performance', alpha: false, stencil: false }}
+      gl={{ antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false }}
       onCreated={({ gl, invalidate }) => {
         gl.setClearColor('#07060b')
         const canvas = gl.domElement

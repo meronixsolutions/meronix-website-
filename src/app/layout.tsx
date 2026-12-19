@@ -40,8 +40,14 @@ export const viewport: Viewport = {
   initialScale: 1,
 }
 
-/** Flags JS availability before first paint so reveal animations never hide content for no-JS visitors. */
-const jsFlag = `document.documentElement.classList.remove('no-js');document.documentElement.classList.add('js');`
+/**
+ * Runs before first paint:
+ * - flags JS availability, so reveal animations never hide content for no-JS visitors;
+ * - decides whether the homepage intro plays (first visit this session, motion allowed,
+ *   not a crawler, headless or automated browser, not the ?gl=off test mode; ?intro=1 forces it).
+ *   A failsafe ends it even if the page's scripts never load.
+ */
+const jsFlag = `(function(){var d=document.documentElement;d.classList.remove('no-js');d.classList.add('js');try{var u=navigator.userAgent;var q=location.search,force=/[?&]intro=1/.test(q);if(location.pathname==='/'&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&(force||(!sessionStorage.getItem('mx-intro')&&!navigator.webdriver&&!/bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview/i.test(u)&&!/[?&]gl=off/.test(q)))){d.setAttribute('data-intro','in');setTimeout(function(){if(d.getAttribute('data-intro')==='in'){d.setAttribute('data-intro','out');setTimeout(function(){d.removeAttribute('data-intro')},1300)}},4500)}}catch(e){}})();`
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
