@@ -55,7 +55,7 @@ export function FullscreenMenu({
           aria-modal="true"
           aria-label="Site menu"
           data-lenis-prevent
-          className="mx-menu theme-night fixed inset-0 z-[70] overflow-y-auto"
+          className="mx-menu theme-night fixed inset-0 z-[80] overflow-y-auto"
           initial={reduce ? { opacity: 0 } : { clipPath: `circle(0% at ${at})` }}
           animate={reduce ? { opacity: 1 } : { clipPath: `circle(150% at ${at})` }}
           exit={reduce ? { opacity: 0 } : { clipPath: `circle(0% at ${at})` }}

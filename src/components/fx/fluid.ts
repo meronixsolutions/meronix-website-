@@ -171,7 +171,7 @@ export class FluidSim {
   private format: { internal: number; type: number }
   readonly canvas: HTMLCanvasElement
   options: FluidOptions
-  maxLuminance = 0.0075
+  maxLuminance = 0.011
   intensity = 0.42
 
   static create(canvas: HTMLCanvasElement, options: FluidOptions) {

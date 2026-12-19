@@ -628,7 +628,7 @@ function PostFX({ tier, enabled }: { tier: TierSettings['tier']; enabled: RefObj
     const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: tier === 'high' ? 4 : 2 })
     const composer = new EffectComposer(gl, target)
     composer.addPass(new RenderPass(scene, camera))
-    const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), tier === 'high' ? 0.95 : 0.8, 0.62, 0.78)
+    const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), tier === 'high' ? 0.78 : 0.66, 0.6, 0.83)
     composer.addPass(bloom)
     composer.addPass(new OutputPass())
     const finish = new ShaderPass(finishShader)

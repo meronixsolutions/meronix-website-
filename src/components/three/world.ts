@@ -18,7 +18,7 @@ export type TierSettings = {
 }
 
 export const tiers: Record<QualityTier, TierSettings> = {
-  high: { tier: 'high', dpr: [1, 2], floors: 26, steps: 72, motes: 900, octaves: 5, reflections: true },
+  high: { tier: 'high', dpr: [1, 2], floors: 24, steps: 72, motes: 900, octaves: 5, reflections: true },
   medium: { tier: 'medium', dpr: [1, 1.5], floors: 22, steps: 54, motes: 480, octaves: 4, reflections: true },
   low: { tier: 'low', dpr: [0.75, 1], floors: 16, steps: 34, motes: 160, octaves: 3, reflections: false },
 }
@@ -251,9 +251,9 @@ export const DOOR_LOCAL_Z = -6
 export function heroLayout(aspect: number): HeroLayout {
   let dist: number, sunX: number, lookY: number, camY: number, lookFactor: number
   if (aspect >= 1.3) {
-    dist = 37; sunX = 0.1; lookY = 7.4; camY = 2.1; lookFactor = 0.18
+    dist = 37; sunX = 0.1; lookY = 8.6; camY = 2.1; lookFactor = 0.18
   } else if (aspect >= 0.9) {
-    dist = 42; sunX = 0.03; lookY = 7.4; camY = 2.1; lookFactor = 0.18
+    dist = 42; sunX = 0.03; lookY = 8.6; camY = 2.1; lookFactor = 0.18
   } else {
     // Portrait: a small tower on a wide horizon above the text, sea below it.
     dist = 110; sunX = -0.085; lookY = -13.6; camY = 3; lookFactor = 0

@@ -36,8 +36,8 @@ export function LiquidCursor() {
     const refract = supportsRefraction()
 
     if (refract) {
-      upsertRefractionFilter('mx-lens', lensMap(LENS), LENS, LENS, 64, 0.12)
-      upsertRefractionFilter('mx-ripple', rippleMap(RIPPLE), RIPPLE, RIPPLE, 46, 0.1)
+      upsertRefractionFilter('mx-lens', lensMap(LENS), LENS, LENS, 56, 0.05)
+      upsertRefractionFilter('mx-ripple', rippleMap(RIPPLE), RIPPLE, RIPPLE, 46, 0.06)
       lens.style.backdropFilter = 'url(#mx-lens) saturate(1.5) brightness(1.08)'
     }
 
