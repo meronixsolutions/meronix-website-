@@ -27,7 +27,8 @@ The admin dashboard's **Launch readiness** panel checks most of these automatica
 - [x] Forms with validation, spam protection, rate limits, email notifications, region-aware budgets, phone formats and time zones
 - [x] Admin/CMS with roles, audit log, media library, CSV exports
 - [x] SEO: metadata, JSON-LD, sitemap, robots, RSS, Open Graph images, canonical URLs
-- [x] Accessibility: automated WCAG 2.2 AA scans pass on 17 pages, keyboard support, reduced motion
+- [x] Accessibility: automated WCAG 2.2 AA scans pass on 17 pages, plus the homepage with the motion layer running and the menu open; keyboard support, reduced motion
+- [x] Motion layer: smooth scroll, liquid cursor and ripples, fluid light, kinetic type, liquid glass header and menu, intro, page transitions, opt-in sound, scroll-driven marquee, pinned service gallery, interactive footer
 - [x] Tests: unit, database integration, end-to-end; typecheck and lint clean
 - [x] Documentation
 
@@ -41,4 +42,7 @@ The admin dashboard's **Launch readiness** panel checks most of these automatica
 - **English only.** Regions change currency, formats and time zones, not language.
 - **Media is stored in Postgres** (5 MB per image). For heavy media use, move to object storage plus a CDN.
 - **The logo is an exploration**, not a final official mark.
+- **Real glass refraction is Chromium-only** (Chrome, Edge, Brave, Opera, Arc). Safari and Firefox show frosted glass instead, by design.
+- **Sound is synthesised in the browser** and off until the visitor turns it on. It was checked for errors in automated tests, not listened to on every device.
+- **Visual effects were tuned in a software-rendered browser.** Frame rate on real hardware was not measured; the 3D world adapts its quality automatically, but check the homepage on a mid-range laptop and phone before launch.
 - **No CMS for page copy outside services, articles and case studies.** Homepage, About, Approach and Industries copy lives in `content/*.ts` and needs a code change (by design, to keep approved claims under review).

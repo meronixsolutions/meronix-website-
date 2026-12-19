@@ -26,7 +26,9 @@ By default Playwright starts `pnpm start` on port 3100, so build first. Options:
 - `PLAYWRIGHT_BASE_URL=https://preview.example.com pnpm test:e2e` tests a running server or a preview deployment.
 - `PLAYWRIGHT_CHROME_PATH=/usr/bin/google-chrome` uses an installed Chrome instead of `pnpm exec playwright install chromium`.
 
-Accessibility scans run with reduced motion and `?gl=off` so results are deterministic; they check the 2D poster rather than the WebGL canvas.
+Accessibility scans run with reduced motion and `?gl=off` so results are deterministic; they check the 2D poster rather than the WebGL canvas. One more scan runs the homepage with the motion layer on (smooth scroll, cursor, kinetic type, glass header) and again with the menu open, and a test checks that the sound toggle is a labelled button that starts off.
+
+To look at the effects in a headless browser, use `?gl=high` (pins the 3D tier) and `?intro=1` (forces the intro, which automated browsers otherwise skip).
 
 ## Manual checks worth repeating before launch
 
