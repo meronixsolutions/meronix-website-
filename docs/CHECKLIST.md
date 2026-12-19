@@ -37,7 +37,7 @@ The admin dashboard's **Launch readiness** panel checks most of these automatica
 - **AI assistant streaming is untested against the live API.** No API key was available during the build, so the Claude path was type-checked and reviewed but never called. Test it once a key is set.
 - **Email delivery is untested against Resend.** Messages were verified in the development log only.
 - **Legal pages are drafts** with labelled gaps; they are not legal advice.
-- **Lighthouse performance** measured 83 to 87 on simulated mobile against a local production build (accessibility 100). Real scores depend on the host and CDN; the target of 90+ should be confirmed on the production domain, and the main lever is font weight (three self-hosted families).
+- **Lighthouse performance** measured 83 to 87 on simulated mobile against a local production build before the motion layer, and 80 in one run after it (accessibility 100; total blocking time 310 ms is the main cost). Real scores depend on the host and CDN; the target of 90+ should be confirmed on the production domain, and the main lever is font weight (three self-hosted families).
 - **CSP allows inline scripts** because pages are statically generated (see [SECURITY.md](SECURITY.md)).
 - **English only.** Regions change currency, formats and time zones, not language.
 - **Media is stored in Postgres** (5 MB per image). For heavy media use, move to object storage plus a CDN.
