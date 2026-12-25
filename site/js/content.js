@@ -13,7 +13,7 @@ window.MERONIX = {
                     brief and tells the visitor plainly that nothing was sent.
      contactEmail, phones : shown on the contact page and in the footer. */
   config: {
-    formEndpoint: null,
+    formEndpoint: "https://script.google.com/macros/s/AKfycbyyk9euiPcBhlLqJQo9FospWsNoYFyc_Dk70smf6ChdKT3us6dETYTbBvCLqsCSLLPM/exec",
     contactEmail: "meronixsolutions@gmail.com",
     phones: ["+91 98989 43656", "+91 86687 36899"]
   },
