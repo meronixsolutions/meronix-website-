@@ -1,0 +1,8 @@
+{
+	// Cloudflare publishes the files in ./site. No build step.
+	"name": "meronix-website",
+	"compatibility_date": "2026-12-17",
+	"assets": {
+		"directory": "./site"
+	}
+}
